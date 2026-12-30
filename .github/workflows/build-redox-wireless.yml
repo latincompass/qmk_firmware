@@ -46,7 +46,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: redox_wireless_qmk_hex
-          path: redox_wireless_${{ env.KEYMAP }}.hex
+          path: DONGLE-END_PROMICRO_QMK_${{ env.KEYMAP }}.hex
           if-no-files-found: error
           retention-days: 30
 
@@ -54,10 +54,10 @@ jobs:
         if: github.event_name == 'push' || inputs.commit_hex
         run: |
           mkdir -p precompiled
-          cp "redox_wireless_${KEYMAP}.hex" precompiled/
+          cp "redox_wireless_${KEYMAP}.hex" "precompiled/DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f "precompiled/redox_wireless_${KEYMAP}.hex"
+          git add -f "precompiled/DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
           if ! git diff --cached --quiet; then
             git commit -m "Build redox/wireless:${KEYMAP} hex for Pro Micro"
             git push
@@ -69,7 +69,7 @@ jobs:
             echo "## Redox-Wireless QMK hex for Pro Micro"
             echo ""
             echo "- Keymap: \`${KEYMAP}\`"
-            echo "- Hex: \`redox_wireless_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`redox_wireless_qmk_hex\`)"
+            echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`redox_wireless_qmk_hex\`)"
             echo ""
             echo "### Flash to Pro Micro (ATmega32U4 / Caterina)"
             echo "1. QMK Toolbox: load the hex, short RST to GND twice to enter bootloader, click Flash."
