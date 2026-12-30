@@ -57,7 +57,7 @@ jobs:
           cp "redox_wireless_${KEYMAP}.hex" precompiled/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "precompiled/redox_wireless_${KEYMAP}.hex"
+          git add -f "precompiled/redox_wireless_${KEYMAP}.hex"
           if ! git diff --cached --quiet; then
             git commit -m "Build redox/wireless:${KEYMAP} hex for Pro Micro"
             git push
