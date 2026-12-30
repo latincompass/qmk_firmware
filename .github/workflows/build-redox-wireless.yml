@@ -1,0 +1,42 @@
+name: Build Redox-Wireless QMK dongle
+
+permissions:
+  contents: read
+
+on:
+  push:
+    paths:
+      - 'keyboards/redox/wireless/**'
+      - 'quantum/**'
+      - 'platforms/**'
+      - '.github/workflows/build-redox-wireless.yml'
+  workflow_dispatch:
+    inputs:
+      keymap:
+        description: 'Keymap name under keyboards/redox/wireless/keymaps'
+        required: true
+        default: 'default'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+    steps:
+      - name: Disable safe.directory check
+        run: git config --global --add safe.directory '*'
+
+      - name: Checkout QMK firmware
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Compile redox/wireless
+        run: qmk compile -kb redox/wireless -km "${{ github.event.inputs.keymap || 'default' }}"
+
+      - name: Upload hex artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: redox_wireless_qmk_hex
+          path: |
+            *.hex
+          if-no-files-found: error
