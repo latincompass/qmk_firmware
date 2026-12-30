@@ -40,7 +40,9 @@ jobs:
           submodules: recursive
 
       - name: Compile redox/wireless
-        run: qmk compile -kb redox/wireless -km "${KEYMAP}"
+        run: |
+          qmk compile -kb redox/wireless -km "${KEYMAP}"
+          mv "redox_wireless_${KEYMAP}.hex" "DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
 
       - name: Upload hex artifact
         uses: actions/upload-artifact@v4
@@ -54,7 +56,7 @@ jobs:
         if: github.event_name == 'push' || inputs.commit_hex
         run: |
           mkdir -p precompiled
-          cp "redox_wireless_${KEYMAP}.hex" "precompiled/DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
+          cp "DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex" precompiled/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f "precompiled/DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
