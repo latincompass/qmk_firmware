@@ -1,7 +1,7 @@
 name: Build Redox-Wireless QMK dongle
 
 permissions:
-  contents: read
+  contents: write
 
 on:
   push:
@@ -16,6 +16,14 @@ on:
         description: 'Keymap name under keyboards/redox/wireless/keymaps'
         required: true
         default: 'default'
+      commit_hex:
+        description: 'Commit hex into precompiled/'
+        type: boolean
+        required: true
+        default: true
+
+env:
+  KEYMAP: ${{ github.event.inputs.keymap || 'default' }}
 
 jobs:
   build:
@@ -32,12 +40,38 @@ jobs:
           submodules: recursive
 
       - name: Compile redox/wireless
-        run: qmk compile -kb redox/wireless -km "${{ github.event.inputs.keymap || 'default' }}"
+        run: qmk compile -kb redox/wireless -km "${KEYMAP}"
 
       - name: Upload hex artifact
         uses: actions/upload-artifact@v4
         with:
           name: redox_wireless_qmk_hex
-          path: |
-            *.hex
+          path: redox_wireless_${KEYMAP}.hex
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit hex to precompiled
+        if: github.event_name == 'push' || inputs.commit_hex
+        run: |
+          mkdir -p precompiled
+          cp "redox_wireless_${KEYMAP}.hex" precompiled/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "precompiled/redox_wireless_${KEYMAP}.hex"
+          if ! git diff --cached --quiet; then
+            git commit -m "Build redox/wireless:${KEYMAP} hex for Pro Micro"
+            git push
+          fi
+
+      - name: Write flash instructions
+        run: |
+          {
+            echo "## Redox-Wireless QMK hex for Pro Micro"
+            echo ""
+            echo "- Keymap: \`${KEYMAP}\`"
+            echo "- Hex: \`redox_wireless_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`redox_wireless_qmk_hex\`)"
+            echo ""
+            echo "### Flash to Pro Micro (ATmega32U4 / Caterina)"
+            echo "1. QMK Toolbox: load the hex, short RST to GND twice to enter bootloader, click Flash."
+            echo "2. CLI: \`qmk flash -kb redox/wireless -km ${KEYMAP}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
