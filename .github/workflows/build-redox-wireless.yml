@@ -47,7 +47,7 @@ jobs:
       - name: Upload hex artifact
         uses: actions/upload-artifact@v4
         with:
-          name: redox_wireless_qmk_hex
+          name: DONGLE-END_PROMICRO_QMK_hex
           path: DONGLE-END_PROMICRO_QMK_${{ env.KEYMAP }}.hex
           if-no-files-found: error
           retention-days: 30
@@ -68,12 +68,18 @@ jobs:
       - name: Write flash instructions
         run: |
           {
-            echo "## Redox-Wireless QMK hex for Pro Micro"
+            echo "## Redox-Wireless — DONGLE END / Pro Micro (QMK)"
+            echo ""
+            echo "This hex is for the **Pro Micro inside the USB Dongle receiver**, NOT for the keyboard."
             echo ""
             echo "- Keymap: \`${KEYMAP}\`"
-            echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`redox_wireless_qmk_hex\`)"
+            echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`DONGLE-END_PROMICRO_QMK_hex\`)"
             echo ""
             echo "### Flash to Pro Micro (ATmega32U4 / Caterina)"
             echo "1. QMK Toolbox: load the hex, short RST to GND twice to enter bootloader, click Flash."
             echo "2. CLI: \`qmk flash -kb redox/wireless -km ${KEYMAP}\`"
+            echo ""
+            echo "### The other two MCU hexes (repo: latincompass/redox-w-firmware, precompiled/)"
+            echo "- Dongle END nRF51822 (paired with this Pro Micro over UART): \`DONGLE-END_51822_RECEIVER.hex\`"
+            echo "- Keyboard END nRF51822 (single chip, 70 keys, CR2032): \`KEYBOARD-END_51822_SINGLE-CHIP_70KEYS.hex\`"
           } >> "$GITHUB_STEP_SUMMARY"
