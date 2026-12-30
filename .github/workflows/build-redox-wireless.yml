@@ -58,14 +58,14 @@ jobs:
           KEYMAP: ${{ env.KEYMAP }}
         run: |
           python3 - <<'PY'
-          import os, urllib.request, zipfile
+          import os, urllib.request
           base = "https://raw.githubusercontent.com/latincompass/redox-w-firmware/master/precompiled/"
           keymap = os.environ["KEYMAP"]
           pro_hex = "DONGLE-END_PROMICRO_QMK_%s.hex" % keymap
           remote = {
-              "A_接收器Dongle_插电脑/1_DONGLE_51822_接收器_SWD.hex":
+              "flash_pack/A_接收器Dongle_插电脑/1_DONGLE_51822_接收器_SWD.hex":
                   base + "DONGLE-END_51822_RECEIVER.hex",
-              "B_键盘端_电池供电/3_KEYBOARD_51822_单芯片70键_SWD.hex":
+              "flash_pack/B_键盘端_电池供电/3_KEYBOARD_51822_单芯片70键_SWD.hex":
                   base + "KEYBOARD-END_51822_SINGLE-CHIP_70KEYS.hex",
           }
           readme = (
@@ -75,19 +75,22 @@ jobs:
               "3_KEYBOARD_51822_单芯片70键_SWD.hex -> 键盘端唯一 YJ-14015 (SWD)\n"
               "三片都要烧；SWD: pyocd flash --erase chip --target NRF51822 <hex>\n"
           )
-          with zipfile.ZipFile("ALL-3-HEX_complete_flash_pack.zip", "w", zipfile.ZIP_DEFLATED) as z:
-              for name, url in remote.items():
-                  z.writestr(name, urllib.request.urlopen(url, timeout=60).read())
-              z.write(pro_hex, "A_接收器Dongle_插电脑/2_DONGLE_ProMicro_QMK_USB.hex")
-              z.writestr("烧录说明.txt", readme.encode("utf-8"))
-          print("Bundled ALL-3-HEX_complete_flash_pack.zip")
+          for name, url in remote.items():
+              os.makedirs(os.path.dirname(name), exist_ok=True)
+              with open(name, "wb") as f:
+                  f.write(urllib.request.urlopen(url, timeout=60).read())
+          with open("flash_pack/A_接收器Dongle_插电脑/2_DONGLE_ProMicro_QMK_USB.hex", "wb") as f:
+              f.write(open(pro_hex, "rb").read())
+          with open("flash_pack/烧录说明.txt", "w", encoding="utf-8") as f:
+              f.write(readme)
+          print("Bundled flash_pack/")
           PY
 
       - name: Upload complete 3-hex flash pack
         uses: actions/upload-artifact@v4
         with:
           name: ALL-3-HEX_complete_flash_pack
-          path: ALL-3-HEX_complete_flash_pack.zip
+          path: flash_pack
           if-no-files-found: error
           retention-days: 90
 
