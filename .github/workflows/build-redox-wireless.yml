@@ -26,9 +26,10 @@ jobs:
         run: git config --global --add safe.directory '*'
 
       - name: Checkout QMK firmware
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 1
+          submodules: recursive
 
       - name: Compile redox/wireless
         run: qmk compile -kb redox/wireless -km "${{ github.event.inputs.keymap || 'default' }}"
