@@ -1,4 +1,5 @@
 name: Build Redox-Wireless QMK dongle
+run-name: DONGLE-END Pro Micro QMK (${{ inputs.keymap || 'default' }})
 
 permissions:
   contents: write
