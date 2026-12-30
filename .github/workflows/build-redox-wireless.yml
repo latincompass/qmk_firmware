@@ -51,7 +51,45 @@ jobs:
           name: DONGLE-END_PROMICRO_QMK_hex
           path: DONGLE-END_PROMICRO_QMK_${{ env.KEYMAP }}.hex
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+
+      - name: Bundle all 3 hexes into one flash pack
+        env:
+          KEYMAP: ${{ env.KEYMAP }}
+        run: |
+          python3 - <<'PY'
+          import os, urllib.request, zipfile
+          base = "https://raw.githubusercontent.com/latincompass/redox-w-firmware/master/precompiled/"
+          keymap = os.environ["KEYMAP"]
+          pro_hex = "DONGLE-END_PROMICRO_QMK_%s.hex" % keymap
+          remote = {
+              "A_接收器Dongle_插电脑/1_DONGLE_51822_接收器_SWD.hex":
+                  base + "DONGLE-END_51822_RECEIVER.hex",
+              "B_键盘端_电池供电/3_KEYBOARD_51822_单芯片70键_SWD.hex":
+                  base + "KEYBOARD-END_51822_SINGLE-CHIP_70KEYS.hex",
+          }
+          readme = (
+              "Redox-W 完整烧录包（3 片 MCU）\n"
+              "1_DONGLE_51822_接收器_SWD.hex -> Dongle 上与 Pro Micro 配合的 51822 (SWD)\n"
+              "2_DONGLE_ProMicro_QMK_USB.hex -> Dongle 上的 Pro Micro (USB bootloader)\n"
+              "3_KEYBOARD_51822_单芯片70键_SWD.hex -> 键盘端唯一 YJ-14015 (SWD)\n"
+              "三片都要烧；SWD: pyocd flash --erase chip --target NRF51822 <hex>\n"
+          )
+          with zipfile.ZipFile("ALL-3-HEX_complete_flash_pack.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for name, url in remote.items():
+                  z.writestr(name, urllib.request.urlopen(url, timeout=60).read())
+              z.write(pro_hex, "A_接收器Dongle_插电脑/2_DONGLE_ProMicro_QMK_USB.hex")
+              z.writestr("烧录说明.txt", readme.encode("utf-8"))
+          print("Bundled ALL-3-HEX_complete_flash_pack.zip")
+          PY
+
+      - name: Upload complete 3-hex flash pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALL-3-HEX_complete_flash_pack
+          path: ALL-3-HEX_complete_flash_pack.zip
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Commit hex to precompiled
         if: github.event_name == 'push' || inputs.commit_hex
@@ -75,6 +113,7 @@ jobs:
             echo ""
             echo "- Keymap: \`${KEYMAP}\`"
             echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`DONGLE-END_PROMICRO_QMK_hex\`)"
+            echo "- All 3 hexes in one downloadable zip: artifact \`ALL-3-HEX_complete_flash_pack\` (keyboard-end + dongle-end 51822 + Pro Micro)"
             echo ""
             echo "### Flash to Pro Micro (ATmega32U4 / Caterina)"
             echo "1. QMK Toolbox: load the hex, short RST to GND twice to enter bootloader, click Flash."
