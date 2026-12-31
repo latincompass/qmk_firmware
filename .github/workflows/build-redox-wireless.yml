@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'keyboards/redox/wireless/**'
+      - 'keyboards/redox/keymaps/**'
       - 'quantum/**'
       - 'platforms/**'
       - '.github/workflows/build-redox-wireless.yml'
