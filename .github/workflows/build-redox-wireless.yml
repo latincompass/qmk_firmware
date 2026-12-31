@@ -60,47 +60,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Bundle all 3 hexes into one flash pack
-        env:
-          KEYMAP: ${{ env.KEYMAP }}
-        run: |
-          python3 - <<'PY'
-          import os, urllib.request
-          base = "https://raw.githubusercontent.com/latincompass/redox-w-firmware/master/precompiled/"
-          keymap = os.environ["KEYMAP"]
-          pro_hex = "DONGLE-END_PROMICRO_QMK_%s.hex" % keymap
-          remote = {
-              "flash_pack/A_接收器Dongle_插电脑/1_DONGLE_51822_接收器_SWD.hex":
-                  base + "DONGLE-END_51822_RECEIVER.hex",
-              "flash_pack/B_键盘端_电池供电/3_KEYBOARD_51822_单芯片70键_SWD.hex":
-                  base + "KEYBOARD-END_51822_SINGLE-CHIP_70KEYS.hex",
-          }
-          readme = (
-              "Redox-W 完整烧录包（3 片 MCU）\n"
-              "1_DONGLE_51822_接收器_SWD.hex -> Dongle 上与 Pro Micro 配合的 51822 (SWD)\n"
-              "2_DONGLE_ProMicro_QMK_USB.hex -> Dongle 上的 Pro Micro (USB bootloader)\n"
-              "3_KEYBOARD_51822_单芯片70键_SWD.hex -> 键盘端唯一 YJ-14015 (SWD)\n"
-              "三片都要烧；SWD: pyocd flash --erase chip --target NRF51822 <hex>\n"
-          )
-          for name, url in remote.items():
-              os.makedirs(os.path.dirname(name), exist_ok=True)
-              with open(name, "wb") as f:
-                  f.write(urllib.request.urlopen(url, timeout=60).read())
-          with open("flash_pack/A_接收器Dongle_插电脑/2_DONGLE_ProMicro_QMK_USB.hex", "wb") as f:
-              f.write(open(pro_hex, "rb").read())
-          with open("flash_pack/烧录说明.txt", "w", encoding="utf-8") as f:
-              f.write(readme)
-          print("Bundled flash_pack/")
-          PY
-
-      - name: Upload complete 3-hex flash pack
-        uses: actions/upload-artifact@v4
-        with:
-          name: ALL-3-HEX_complete_flash_pack
-          path: flash_pack
-          if-no-files-found: error
-          retention-days: 90
-
       - name: Commit hex to precompiled
         if: github.event_name == 'push' || inputs.commit_hex
         run: |
@@ -124,7 +83,7 @@ jobs:
             echo "- **VIA 已启用**（raw HID + 动态键位），网页改键：https://latincompass.github.io/via/"
             echo "- Keymap: \`${KEYMAP}\`"
             echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`DONGLE-END_PROMICRO_QMK_hex\`)"
-            echo "- All 3 hexes in one downloadable zip: artifact \`ALL-3-HEX_complete_flash_pack\` (keyboard-end + dongle-end 51822 + Pro Micro)"
+            echo "- This workflow builds ONLY the Pro Micro QMK/VIA hex; the two nRF51822 hexes are built by latincompass/redox-w-firmware Actions."
             echo ""
             echo "### Flash to Pro Micro (ATmega32U4 / Caterina)"
             echo "1. QMK Toolbox: load the hex, short RST to GND twice to enter bootloader, click Flash."
