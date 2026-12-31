@@ -1,5 +1,5 @@
 name: Build Redox-Wireless QMK dongle
-run-name: DONGLE-END Pro Micro QMK (${{ inputs.keymap || 'default' }})
+run-name: DONGLE-END Pro Micro QMK + VIA (${{ inputs.keymap || 'default' }})
 
 permissions:
   contents: write
@@ -41,10 +41,16 @@ jobs:
           fetch-depth: 1
           submodules: recursive
 
-      - name: Compile redox/wireless
+      - name: Verify VIA is enabled
+        run: |
+          grep -Eq '^[[:space:]]*VIA_ENABLE[[:space:]]*=[[:space:]]*yes' keyboards/redox/wireless/rules.mk
+          echo "VIA_ENABLE = yes confirmed in keyboards/redox/wireless/rules.mk"
+
+      - name: Compile redox/wireless (with VIA)
         run: |
           qmk compile -kb redox/wireless -km "${KEYMAP}"
           mv "redox_wireless_${KEYMAP}.hex" "DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
+          ls -l "DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex"
 
       - name: Upload hex artifact
         uses: actions/upload-artifact@v4
@@ -115,6 +121,7 @@ jobs:
             echo ""
             echo "This hex is for the **Pro Micro inside the USB Dongle receiver**, NOT for the keyboard."
             echo ""
+            echo "- **VIA 已启用**（raw HID + 动态键位），网页改键：https://latincompass.github.io/via/"
             echo "- Keymap: \`${KEYMAP}\`"
             echo "- Hex: \`DONGLE-END_PROMICRO_QMK_${KEYMAP}.hex\` (also in \`precompiled/\` and artifact \`DONGLE-END_PROMICRO_QMK_hex\`)"
             echo "- All 3 hexes in one downloadable zip: artifact \`ALL-3-HEX_complete_flash_pack\` (keyboard-end + dongle-end 51822 + Pro Micro)"
